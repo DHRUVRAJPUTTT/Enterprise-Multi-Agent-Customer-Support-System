@@ -1,7 +1,5 @@
 # Enterprise Multi-Agent Customer Support System
 
-![Architecture](docs/Enterprise%20Multi-Agent%20Support%20Architecture.png)
-
 An enterprise-style customer support application that combines specialized AI agents, retrieval-augmented generation (RAG), durable conversation state, semantic memory, input guardrails, human approval, and observability.
 
 The project provides a browser-based support console and a FastAPI backend. It is designed as a complete teaching and prototype system, with synthetic orders and policies, but it can be extended to production integrations.
@@ -12,7 +10,7 @@ The project provides a browser-based support console and a FastAPI backend. It i
 [![AWS Bedrock](https://img.shields.io/badge/AWS-Bedrock-FF9900?logo=amazonaws&logoColor=white)](https://aws.amazon.com/bedrock/)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Transactional-4169E1?logo=postgresql&logoColor=white)](https://www.postgresql.org/)
 [![Pinecone](https://img.shields.io/badge/Pinecone-Vector%20Database-000000)](https://www.pinecone.io/)
-[![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+
 
 ---
 
@@ -36,11 +34,7 @@ The project provides a browser-based support console and a FastAPI backend. It i
 - [Observability](#observability)
 - [Testing and Verification](#testing-and-verification)
 - [Deployment Considerations](#deployment-considerations)
-- [Troubleshooting](#troubleshooting)
-- [Roadmap](#roadmap)
 - [Documentation](#documentation)
-- [Contributing](#contributing)
-- [License](#license)
 
 ---
 
