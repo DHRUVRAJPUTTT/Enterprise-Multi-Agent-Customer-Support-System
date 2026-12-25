@@ -153,7 +153,7 @@ Start a refund for ORD-1002.
 | Input safety | NVIDIA NeMo Guardrails + deterministic regex validation |
 | Observability | GlassFlow Rius |
 | Frontend | HTML, CSS, vanilla JavaScript |
-| Package/runtime | Python 3.12 |
+| Language/runtime | Python 3.12 |
 | Deployment | Uvicorn and Docker |
 
 ---
@@ -233,15 +233,17 @@ conda create -n project python=3.12 -y
 conda activate project
 ```
 
-Using Python venv:
+Using Python venv on Windows:
 
 ```bash
 python -m venv .venv
-
-# Windows
 .venv\Scripts\activate
+```
 
-# macOS/Linux
+Using Python venv on macOS/Linux:
+
+```bash
+python -m venv .venv
 source .venv/bin/activate
 ```
 
@@ -620,29 +622,6 @@ Before production deployment:
 The included [Dockerfile](Dockerfile) defines a Python 3.12 Uvicorn runtime. Before container builds, ensure every path referenced by the Dockerfile exists and that runtime environment variables are supplied through your platform's secret system.
 
 ---
-
-## Troubleshooting
-
-### `DATABASE_URL is required`
-
-Set `DATABASE_URL` in `.env` and confirm the PostgreSQL host is reachable.
-
-### Pinecone index dimension mismatch
-
-The application requires a `1024`-dimension index for Titan Embeddings V2. Delete or recreate an incompatible index if you control it.
-
-### AWS credential errors
-
-Set both `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`, or configure credentials accepted by boto3. Confirm Bedrock model access and that the region supports the configured models.
-
-### `PostgresSaver` or checkpoint errors
-
-Confirm that the database user can create tables and that the PostgreSQL connection URL uses a compatible psycopg format.
-
-### The server starts but policy lookup fails
-
-Verify the Pinecone key, index region, and Bedrock embedding model permissions.
-
 ### NeMo errors
 
 Set `ENABLE_NEMO=false` only for diagnostic or development use. The application still retains the deterministic guardrails.
@@ -652,26 +631,6 @@ Set `ENABLE_NEMO=false` only for diagnostic or development use. The application 
 Do not send a second chat message until `/api/approve` is called for the existing thread.
 
 ---
-
-## Roadmap
-
-Potential production extensions include:
-
-- Automated test suite
-- Authentication and role-based access control
-- Live payment-provider integration
-- Live order and CRM integrations
-- Ticket creation and agent handoff
-- Multi-language support
-- Streaming model responses
-- Admin and reviewer dashboards
-- Redis or managed cache
-- Kubernetes or managed container deployment
-- Per-tenant memory partitions
-- Fine-grained audit trails
-
----
-
 ## Documentation
 
 - [Project Guide](docs/Enterprise_Multi_Agent_Customer_Support_Doc.md)
@@ -679,23 +638,3 @@ Potential production extensions include:
 - [Architecture Diagram](docs/Enterprise%20Multi-Agent%20Support%20Architecture.png)
 
 ---
-
-## Contributing
-
-Contributions are welcome.
-
-1. Fork the repository.
-2. Create a descriptive feature branch.
-3. Make focused changes.
-4. Run the application and relevant smoke tests.
-5. Update documentation for configuration or behavior changes.
-6. Open a pull request with a clear summary and verification steps.
-
-Do not include credentials, private customer data, or real payment information in issues or pull requests.
-
----
-
-## License
-
-This project is licensed under the [MIT License](LICENSE).#   E n t e r p r i s e - M u l t i - A g e n t - C u s t o m e r - S u p p o r t - S y s t e m  
- 
