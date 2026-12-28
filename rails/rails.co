@@ -1,0 +1,21 @@
+
+# =====================================================
+# INPUT SECURITY RAIL
+# =====================================================
+
+define flow self check input
+  # Ask the security classifier to inspect the customer message.
+  $allowed = execute self_check_input
+
+  # If the message is unsafe, stop the conversation immediately.
+  if not $allowed
+    bot refuse to respond
+    stop
+
+
+# =====================================================
+# SECURITY REFUSAL RESPONSE
+# =====================================================
+
+define bot refuse to respond
+  "I'm here to help with your orders, refunds, and account-related questions. However, I can't assist with requests that compromise security, bypass company policies, or expose confidential information. Let's keep things secure!"
