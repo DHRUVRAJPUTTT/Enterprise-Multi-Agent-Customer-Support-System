@@ -592,3 +592,51 @@ Unlike an LLM-based classifier, regex checks follow predefined patterns and do n
 NeMo Guardrails is responsible for input security validation, while LangGraph is responsible for multi-agent orchestration and generating the final customer-support response.
 
 Backend authorization and human approval controls remain responsible for protecting sensitive business operations.
+
+
+## LangGraph Workflow Architecture
+
+The following diagram illustrates how requests move through the multi-agent customer support workflow.
+
+```text
+                    START
+                      |
+                      v
+                SUPERVISOR
+                      |
+          Facts · Intent · Semantic Memory
+                      |
+          +-----------+-----------+
+          |           |           |
+          v           v           v
+      ORDER AGENT  POLICY AGENT  ANSWER AGENT
+          |           |           |
+     Status /      Pinecone    Memory /
+      Refund          RAG       General
+          |           |
+          |           v
+          |      APPROVAL AGENT
+          |           |
+          |      Human-in-the-Loop
+          |      Refund Review
+          |           |
+          +-----------+
+                |
+                v
+           ANSWER AGENT
+                |
+                v
+               END
+```
+
+### Agent Responsibilities
+
+| Component | Responsibility |
+|---|---|
+| **Supervisor** | Identifies intent, retrieves customer facts, and searches semantic memory. |
+| **Order Agent** | Retrieves order details and handles status and refund-related requests. |
+| **Policy Agent** | Retrieves relevant company policies from the Pinecone vector database using RAG. |
+| **Approval Agent** | Pauses refund processing and waits for human approval or rejection. |
+| **Answer Agent** | Generates the final response using conversation history, order information, or retrieved policies. |
+
+**Workflow Summary:** Every customer request starts at the Supervisor, which determines the appropriate execution path. Specialized agents perform their tasks, and the Answer Agent generates the final customer-facing response. Refund requests requiring review pass through a Human-in-the-Loop approval process before the workflow finishes.
