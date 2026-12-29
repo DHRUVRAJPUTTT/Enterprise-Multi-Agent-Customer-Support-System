@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Enterprise Multi-Agent AI customer support operations dashboard">
+  <title>Enterprise Multi-Agent AI</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <div class="brand"><div class="brand-mark" aria-hidden="true">AI</div><div><strong>Enterprise</strong><span>Multi-Agent AI</span></div></div>
+      <nav class="nav-list" aria-label="Primary navigation">
+        <button class="nav-item active" data-page="overview"><span>◫</span>Overview</button>
+        <button class="nav-item" data-page="support"><span>✦</span>AI Customer Support</button>
+        <button class="nav-item" data-page="workflow"><span>⌁</span>Workflow Monitor</button>
+        <button class="nav-item" data-page="approvals"><span>✓</span>Human Approvals</button>
+        <button class="nav-item" data-page="history"><span>◷</span>Conversation History</button>
+        <button class="nav-item" data-page="knowledge"><span>▤</span>Knowledge Base</button>
+        <button class="nav-item" data-page="memory"><span>◇</span>Customer Memory</button>
+        <button class="nav-item" data-page="orders"><span>▦</span>Orders</button>
+        <button class="nav-item" data-page="health"><span>◎</span>System Health</button>
+      </nav>
+      <div class="connection-card"><span class="status-dot" id="sidebar-status-dot"></span><div><small>Backend</small><strong id="sidebar-status">Checking...</strong></div></div>
+    </aside>
+    <div class="workspace">
+      <header class="topbar">
+        <button class="icon-button menu-button" id="menu-button" aria-label="Toggle navigation">☰</button>
+        <div class="page-heading"><span id="breadcrumb">Operations / Overview</span><h1 id="page-title">Overview</h1></div>
+        <div class="topbar-meta">
+          <div class="topbar-chip"><span class="status-dot" id="top-status-dot"></span><span id="top-status">Checking</span></div>
+          <div class="topbar-chip model-chip" id="model-chip">Model unavailable</div>
+          <div class="topbar-chip thread-chip" title="Current conversation"><span id="thread-label">No conversation</span></div>
+          <button class="button primary" id="new-conversation">+ New conversation</button>
+        </div>
+      </header>
+      <main>
+        <section class="page active" id="page-overview">
+          <div class="hero-panel"><div><span class="eyebrow">AI OPERATIONS CENTER</span><h2>Customer support intelligence,<br>visible in real time.</h2><p>Monitor live agent execution, guardrails, approvals, and customer operations from one secure workspace.</p></div><div class="hero-orb" aria-hidden="true"><span></span></div></div>
+          <div class="metric-grid" id="overview-metrics"></div>
+          <div class="overview-grid">
+            <article class="panel"><div class="panel-heading"><div><span class="eyebrow">ACTIVITY</span><h3>Recent workflow activity</h3></div></div><div id="recent-activity" class="activity-list"></div></article>
+            <article class="panel"><div class="panel-heading"><div><span class="eyebrow">SYSTEM</span><h3>Component status</h3></div></div><div id="component-status" class="component-list"></div></article>
+          </div>
+        </section>
+        <section class="page" id="page-support">
+          <div class="support-layout">
+            <div class="chat-panel panel">
+              <div class="chat-header"><div><span class="eyebrow">LIVE CONVERSATION</span><h3>AI Customer Support</h3></div><button class="button ghost" id="clear-chat">Clear view</button></div>
+              <div class="messages" id="messages" aria-live="polite"><div class="empty-state"><div class="empty-icon">✦</div><h3>Start a customer conversation</h3><p>Ask a general question, check an order, or request support.</p></div></div>
+              <form class="composer" id="chat-form"><textarea id="chat-input" rows="1" maxlength="2000" placeholder="Ask about an order, policy, or account..." aria-label="Customer message"></textarea><button class="send-button" type="submit" aria-label="Send message">➤</button></form>
+              <div class="composer-hint">Enter to send · Shift + Enter for a new line</div>
+            </div>
+            <aside class="support-side">
+              <article class="panel compact-panel"><div class="panel-heading"><div><span class="eyebrow">SECURITY</span><h3>Guardrail stages</h3></div></div><div id="guardrail-stages" class="stage-list"></div></article>
+              <article class="panel compact-panel"><div class="panel-heading"><div><span class="eyebrow">EXECUTION</span><h3>Latest LLM invocation</h3></div></div><div id="llm-details" class="detail-empty">No invocation details available.</div></article>
+            </aside>
+          </div>
+        </section>
+        <section class="page" id="page-workflow">
+          <div class="workflow-toolbar panel"><div><span class="eyebrow">LANGGRAPH EXECUTION</span><h3>Live workflow monitor</h3><p id="workflow-context">Send a message to inspect the actual execution path.</p></div><button class="button ghost" id="refresh-workflow">Refresh events</button></div>
+          <div class="workflow-layout"><article class="panel"><div class="panel-heading"><div><span class="eyebrow">EXECUTION GRAPH</span><h3>Agent route</h3></div></div><div id="workflow-nodes" class="workflow-nodes"></div></article><article class="panel"><div class="panel-heading"><div><span class="eyebrow">TIMELINE</span><h3>Structured events</h3></div></div><div id="event-timeline" class="timeline"></div></article></div>
+        </section>
+        <section class="page" id="page-approvals"><div class="panel approvals-panel"><div class="panel-heading"><div><span class="eyebrow">HUMAN-IN-THE-LOOP</span><h3>Refund approvals</h3></div></div><div id="approval-content"></div></div></section>
+        <section class="page" id="page-history"><article class="panel"><div class="panel-heading"><div><span class="eyebrow">PERSISTED DATA</span><h3>Conversation history</h3></div><button class="button ghost" id="load-history">Load selected conversation</button></div><div id="history-content" class="data-list"></div></article></section>
+        <section class="page" id="page-knowledge"><article class="panel"><div class="panel-heading"><div><span class="eyebrow">POLICY STORE</span><h3>Knowledge base</h3></div></div><div id="knowledge-content" class="card-grid"></div></article></section>
+        <section class="page" id="page-memory"><div class="memory-layout"><article class="panel"><div class="panel-heading"><div><span class="eyebrow">POSTGRESQL</span><h3>Structured facts</h3></div></div><div id="structured-memory"></div></article><article class="panel"><div class="panel-heading"><div><span class="eyebrow">PINECONE</span><h3>Semantic memories</h3></div></div><div id="semantic-memory"></div></article></div></section>
+        <section class="page" id="page-orders"><article class="panel"><div class="panel-heading"><div><span class="eyebrow">TRANSACTIONAL DATA</span><h3>Orders</h3></div></div><div class="table-wrap"><table><thead><tr><th>Order</th><th>Status</th><th>Amount</th><th>Refund</th></tr></thead><tbody id="orders-content"></tbody></table></div></article></section>
+        <section class="page" id="page-health"><article class="panel"><div class="panel-heading"><div><span class="eyebrow">DIAGNOSTICS</span><h3>System health</h3></div></div><div id="health-content" class="health-grid"></div></article></section>
+      </main>
+    </div>
+  </div>
+  <div class="toast-container" id="toast-container" aria-live="polite"></div>
+  <div class="modal-backdrop" id="approval-modal" hidden><div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title"><span class="eyebrow">CONFIRM DECISION</span><h3 id="modal-title">Approve refund?</h3><p id="modal-copy"></p><div class="modal-actions"><button class="button ghost" id="modal-cancel">Cancel</button><button class="button primary" id="modal-confirm">Confirm</button></div></div></div>
+  <script src="/static/app.js" defer></script>
+</body>
+</html>

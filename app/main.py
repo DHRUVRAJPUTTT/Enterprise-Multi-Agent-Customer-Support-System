@@ -26,12 +26,15 @@ Frontend -> FastAPI -> Guardrails -> LangGraph
 
 import uuid
 import logging
+import asyncio
+import json
 
 from pathlib import Path
 
 import rius
 
 from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
@@ -200,14 +203,28 @@ def startup():
     #
     # This requires the embedding model and Pinecone
     # connection to be available.
-    result = seed_policies(policies())
-
-    # Record successful policy indexing.
-    event(
-        "system",
-        "knowledge_seeded",
-        result,
-    )
+    try:
+        result = seed_policies(policies())
+        event(
+            "system",
+            "knowledge_seeded",
+            result,
+        )
+    except Exception as exc:
+        # External indexing can be temporarily unavailable. Keep the
+        # application and non-Pinecone workflows available while exposing
+        # the failure through events and health diagnostics.
+        logging.getLogger(__name__).exception(
+            "Policy indexing failed during startup"
+        )
+        event(
+            "system",
+            "knowledge_seed_failed",
+            {
+                "error_type": type(exc).__name__,
+                "message": str(exc)[:300],
+            },
+        )
 
 
 # ============================================================
@@ -391,10 +408,20 @@ def chat(req: ChatRequest):
     # STEP 3: Validate incoming message
     # --------------------------------------------------------
 
+    event(thread, "user_input", {
+        "stage": "user_input",
+        "status": "completed",
+        "prompt_length": len(req.question),
+    })
+    event(thread, "workflow_started", {
+        "status": "running",
+        "thread_id": thread,
+    })
+
     try:
         # Runs deterministic checks and NeMo Guardrails
         # when enabled in the application configuration.
-        validate(req.question)
+        validate(req.question, thread)
 
     except ValueError as e:
 
@@ -427,11 +454,18 @@ def chat(req: ChatRequest):
         for key, value in extracted.items():
 
             # Store the fact as a semantic vector in Pinecone.
-            upsert_fact(
-                thread,
-                key,
-                value,
-            )
+            try:
+                upsert_fact(
+                    thread,
+                    key,
+                    value,
+                )
+            except Exception as exc:
+                event(thread, "memory_upsert_failed", {
+                    "key": key,
+                    "status": "failed",
+                    "error_type": type(exc).__name__,
+                })
 
             # Store the structured fact in PostgreSQL.
             save_fact(
@@ -466,6 +500,15 @@ def chat(req: ChatRequest):
         # Retrieve the latest workflow result.
         result = view(thread)
 
+        event(thread, (
+            "workflow_completed"
+            if result["status"] == "completed"
+            else "workflow_waiting"
+        ), {
+            "status": result["status"],
+            "workflow_status": result["status"],
+        })
+
         # Save the assistant's answer only if the workflow
         # completed. An approval interrupt is not a final answer.
         if result["status"] == "completed":
@@ -491,6 +534,15 @@ def chat(req: ChatRequest):
             {
                 "error_type": type(e).__name__,
                 "message": str(e)[:300],
+            },
+        )
+
+        event(
+            thread,
+            "workflow_failed",
+            {
+                "status": "failed",
+                "error_type": type(e).__name__,
             },
         )
 
@@ -626,6 +678,40 @@ def events(thread_id: str):
     ]
 
 
+@app.get("/api/events-stream/{thread_id}")
+async def event_stream(thread_id: str):
+    """Stream stored workflow events for a thread using Server-Sent Events."""
+
+    async def stream():
+        seen_ids = set()
+        while True:
+            with connect() as connection:
+                rows = connection.execute(
+                    """
+                    SELECT id, kind, detail, created_at
+                    FROM events
+                    WHERE thread_id = %s
+                    ORDER BY created_at, id
+                    """,
+                    (thread_id,),
+                ).fetchall()
+            for row in rows:
+                row_id = str(row["id"])
+                if row_id in seen_ids:
+                    continue
+                seen_ids.add(row_id)
+                payload = {
+                    "thread_id": thread_id,
+                    "event_type": row["kind"],
+                    "detail": row["detail"],
+                    "timestamp": row["created_at"].isoformat(),
+                }
+                yield f"data: {json.dumps(payload, default=str)}\n\n"
+            await asyncio.sleep(1)
+
+    return StreamingResponse(stream(), media_type="text/event-stream")
+
+
 # ============================================================
 # HEALTH CHECK API
 # ============================================================
@@ -643,6 +729,48 @@ def health():
         "ok": workflow is not None,
         "index": settings.pinecone_index,
         "semantic_memory_namespace": "customer-memory",
+        "provider": "amazon-bedrock",
+        "model": settings.bedrock_chat_model,
+    }
+
+
+@app.get("/api/dashboard-summary")
+def dashboard_summary():
+    with connect() as connection:
+        orders_count = connection.execute("SELECT COUNT(*) AS count FROM orders").fetchone()["count"]
+        pending_refunds = connection.execute(
+            "SELECT COUNT(*) AS count FROM refund_requests WHERE decision = 'pending'"
+        ).fetchone()["count"]
+        conversations = connection.execute(
+            "SELECT COUNT(DISTINCT thread_id) AS count FROM messages"
+        ).fetchone()["count"]
+        documents = connection.execute(
+            "SELECT COUNT(*) AS count FROM knowledge_documents"
+        ).fetchone()["count"]
+        recent = connection.execute(
+            """
+            SELECT thread_id, kind, detail, created_at
+            FROM events
+            WHERE thread_id <> 'system'
+            ORDER BY created_at DESC
+            LIMIT 8
+            """
+        ).fetchall()
+    return {
+        "backend": "operational" if workflow is not None else "unavailable",
+        "total_orders": orders_count,
+        "knowledge_documents": documents,
+        "pending_refund_requests": pending_refunds,
+        "conversations": conversations,
+        "recent_activity": [
+            {
+                "thread_id": row["thread_id"],
+                "kind": row["kind"],
+                "detail": row["detail"],
+                "created_at": row["created_at"].isoformat(),
+            }
+            for row in recent
+        ],
     }
 
 

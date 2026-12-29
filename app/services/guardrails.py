@@ -192,7 +192,7 @@ def check_nemo_security(text: str) -> None:
 # MAIN INPUT VALIDATION PIPELINE
 # ============================================================
 
-def validate(text: str) -> str:
+def validate(text: str, thread_id: str | None = None) -> str:
     """
     Validate an incoming customer message before processing.
 
@@ -206,19 +206,67 @@ def validate(text: str) -> str:
     Only validated messages should proceed to LangGraph.
     """
 
+    from app.db import event
+
+    def record(kind: str, detail: dict) -> None:
+        if thread_id:
+            event(thread_id, kind, detail)
+
+    record("guardrail_input", {"stage": "input_received", "status": "running"})
+
     # Ensure the input is a string.
     if not isinstance(text, str):
         raise ValueError("Invalid input: message must be a string.")
 
     # Layer 1: Message-length validation.
-    validate_message_length(text)
+    try:
+        validate_message_length(text)
+    except ValueError as exc:
+        record("guardrail_deterministic", {
+            "stage": "deterministic", "status": "blocked", "reason": str(exc)
+        })
+        raise
 
     # Layer 2: Fast, deterministic security checks.
-    check_deterministic_security(text)
+    record("guardrail_deterministic", {"stage": "deterministic", "status": "running"})
+    try:
+        check_deterministic_security(text)
+    except ValueError as exc:
+        record("guardrail_deterministic", {
+            "stage": "deterministic", "status": "blocked", "reason": str(exc)
+        })
+        raise
+    record("guardrail_deterministic", {"stage": "deterministic", "status": "passed"})
 
     # Layer 3: LLM-based NeMo security classification.
     if settings.enable_nemo:
-        check_nemo_security(text)
+        record("guardrail_nemo", {"stage": "nemo", "status": "running"})
+        try:
+            check_nemo_security(text)
+        except ValueError as exc:
+            record("guardrail_nemo", {
+                "stage": "nemo", "status": "blocked", "reason": str(exc)
+            })
+            raise
+        except Exception as exc:
+            record("guardrail_nemo", {
+                "stage": "nemo",
+                "status": "unavailable",
+                "error_type": type(exc).__name__,
+            })
+            record("guardrail_decision", {
+                "stage": "final_decision",
+                "status": "blocked",
+                "reason": "NeMo Guardrails unavailable.",
+            })
+            raise ValueError(
+                "Request blocked: NeMo Guardrails is temporarily unavailable."
+            ) from exc
+        record("guardrail_nemo", {"stage": "nemo", "status": "passed"})
+    else:
+        record("guardrail_nemo", {"stage": "nemo", "status": "not_executed"})
+
+    record("guardrail_decision", {"stage": "final_decision", "status": "allowed"})
 
     # The message passed all enabled security checks.
     return text

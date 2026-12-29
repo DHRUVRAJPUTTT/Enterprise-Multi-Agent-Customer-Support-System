@@ -15,6 +15,7 @@ history instead of generic predefined responses.
 """
 
 import re
+import time
 from typing import TypedDict
 
 import rius
@@ -37,6 +38,51 @@ from app.services.memory import (
 
 from app.services.facts import memory_question
 from app.services.llm import respond
+
+
+def generate_answer(thread_id: str, intent: str, system: str, question: str) -> str:
+    started = time.perf_counter()
+    event(thread_id, "llm_invocation", {
+        "node": "answer_agent",
+        "intent": intent,
+        "provider": "amazon-bedrock",
+        "model": __import__("app.config", fromlist=["settings"]).settings.bedrock_chat_model,
+        "invoked": True,
+        "status": "running",
+    })
+    try:
+        answer = respond(system, question)
+        event(thread_id, "llm_invocation", {
+            "node": "answer_agent",
+            "intent": intent,
+            "provider": "amazon-bedrock",
+            "model": __import__("app.config", fromlist=["settings"]).settings.bedrock_chat_model,
+            "invoked": True,
+            "status": "completed",
+            "duration_ms": round((time.perf_counter() - started) * 1000, 2),
+            "response_preview": answer[:200],
+        })
+        return answer
+    except Exception as exc:
+        event(thread_id, "llm_invocation", {
+            "node": "answer_agent",
+            "intent": intent,
+            "provider": "amazon-bedrock",
+            "model": __import__("app.config", fromlist=["settings"]).settings.bedrock_chat_model,
+            "invoked": True,
+            "status": "failed",
+            "duration_ms": round((time.perf_counter() - started) * 1000, 2),
+            "error_type": type(exc).__name__,
+        })
+        raise
+
+
+def record_node(thread_id: str, node: str, status: str, **details) -> None:
+    event(thread_id, "workflow_node", {
+        "node": node,
+        "status": status,
+        **details,
+    })
 
 
 # ============================================================
@@ -168,8 +214,10 @@ def supervisor(state: State) -> dict:
         5. Initialize shared workflow state.
     """
 
+    started = time.perf_counter()
     question = state["question"]
     thread_id = state["thread_id"]
+    record_node(thread_id, "supervisor", "running")
 
     # Retrieve explicitly stored customer facts.
     known_facts = facts(thread_id)
@@ -184,10 +232,20 @@ def supervisor(state: State) -> dict:
         order_id = known_facts.get("order_id", "")
 
     # Determine the user's intent.
+    record_node(thread_id, "intent_classification", "running")
     intent = classify(question)
+    record_node(thread_id, "intent_classification", "completed", intent=intent)
 
     # Search semantic memory belonging to this conversation.
-    memories = search_memories(thread_id, question)
+    record_node(thread_id, "memory_retrieval", "running")
+    try:
+        memories = search_memories(thread_id, question)
+        record_node(thread_id, "memory_retrieval", "completed",
+                    memories_found=len(memories))
+    except Exception as exc:
+        memories = []
+        record_node(thread_id, "memory_retrieval", "failed",
+                    error_type=type(exc).__name__)
 
     # Record supervisor execution.
     event(
@@ -197,8 +255,12 @@ def supervisor(state: State) -> dict:
             "intent": intent,
             "order_id": order_id,
             "memories_found": len(memories),
+            "status": "completed",
+            "duration_ms": round((time.perf_counter() - started) * 1000, 2),
         },
     )
+    record_node(thread_id, "supervisor", "completed",
+                intent=intent, order_id=order_id)
 
     # Return the initialized workflow state.
     return {
@@ -224,7 +286,9 @@ def order_agent(state: State) -> dict:
         - Refund requests
     """
 
+    started = time.perf_counter()
     order_id = state.get("order_id", "")
+    record_node(state["thread_id"], "order_agent", "running", order_id=order_id)
 
     order = get_order(order_id) if order_id else None
 
@@ -234,8 +298,12 @@ def order_agent(state: State) -> dict:
         {
             "found": bool(order),
             "order_id": order_id,
+            "status": "completed",
+            "duration_ms": round((time.perf_counter() - started) * 1000, 2),
         },
     )
+    record_node(state["thread_id"], "order_agent", "completed",
+                order_id=order_id, found=bool(order))
 
     return {
         "order": order,
@@ -252,9 +320,16 @@ def policy_agent(state: State) -> dict:
     which generates a response grounded in those passages.
     """
 
+    started = time.perf_counter()
     question = state["question"]
+    record_node(state["thread_id"], "policy_agent", "running")
 
-    passages = search_policies(question)
+    try:
+        passages = search_policies(question)
+    except Exception as exc:
+        record_node(state["thread_id"], "policy_agent", "failed",
+                    error_type=type(exc).__name__)
+        raise
 
     event(
         state["thread_id"],
@@ -262,8 +337,12 @@ def policy_agent(state: State) -> dict:
         {
             "source": "pinecone",
             "matches": len(passages),
+            "status": "completed",
+            "duration_ms": round((time.perf_counter() - started) * 1000, 2),
         },
     )
+    record_node(state["thread_id"], "policy_agent", "completed",
+                matches=len(passages))
 
     return {
         "policy": "\n\n".join(passages),
@@ -280,11 +359,17 @@ def route(state: State) -> str:
     intent = state["intent"]
 
     if intent in ("refund", "status"):
+        record_node(state["thread_id"], "conditional_routing", "completed",
+                    selected="order_agent", intent=intent)
         return "order_agent"
 
     if intent == "policy":
+        record_node(state["thread_id"], "conditional_routing", "completed",
+                    selected="policy_agent", intent=intent)
         return "policy_agent"
 
+    record_node(state["thread_id"], "conditional_routing", "completed",
+                selected="answer_agent", intent=intent)
     return "answer_agent"
 
 
@@ -297,8 +382,12 @@ def after_order(state: State) -> str:
     """
 
     if state["intent"] == "refund":
+        record_node(state["thread_id"], "conditional_routing", "completed",
+                    selected="policy_agent", intent=state["intent"])
         return "policy_agent"
 
+    record_node(state["thread_id"], "conditional_routing", "completed",
+                selected="answer_agent", intent=state["intent"])
     return "answer_agent"
 
 
@@ -311,8 +400,12 @@ def after_policy(state: State) -> str:
     """
 
     if state["intent"] == "refund" and state.get("order"):
+        record_node(state["thread_id"], "conditional_routing", "completed",
+                    selected="approval_agent", intent=state["intent"])
         return "approval_agent"
 
+    record_node(state["thread_id"], "conditional_routing", "completed",
+                selected="answer_agent", intent=state["intent"])
     return "answer_agent"
 
 # 4. (HUMAN-IN-THE-LOOP)APPROVAL AGENT
@@ -330,16 +423,21 @@ def approval_agent(state: State) -> dict:
         It does not execute an actual payment gateway transfer.
     """
 
+    record_node(state["thread_id"], "approval_agent", "running")
     order = state["order"]
 
     # Prevent duplicate refunds.
     if order["refunded"]:
+        record_node(state["thread_id"], "approval_agent", "completed",
+                    decision="already_refunded")
         return {
             "decision": "already_refunded",
         }
 
     # Delivered orders require a separate return investigation.
     if order["delivered"]:
+        record_node(state["thread_id"], "approval_agent", "completed",
+                    decision="needs_return_review")
         return {
             "decision": "needs_return_review",
         }
@@ -350,6 +448,9 @@ def approval_agent(state: State) -> dict:
         state["order_id"],
         order["amount"],
     )
+    record_node(state["thread_id"], "approval_agent", "waiting",
+                request_id=request_id, order_id=state["order_id"],
+                decision="human_approval")
 
     # Pause execution until a human reviewer responds.
     decision = interrupt(
@@ -386,6 +487,8 @@ def approval_agent(state: State) -> dict:
             "order_id": state["order_id"],
         },
     )
+    record_node(state["thread_id"], "approval_agent", "completed",
+                decision=outcome)
 
     return {
         "decision": outcome,
@@ -410,6 +513,7 @@ def answer_agent(state: State) -> dict:
     question = state["question"]
     thread_id = state["thread_id"]
     intent = state["intent"]
+    record_node(thread_id, "answer_agent", "running", intent=intent)
 
     known_facts = state.get("known_facts") or {}
     memories = state.get("memories") or []
@@ -443,7 +547,7 @@ def answer_agent(state: State) -> dict:
         )
 
         # Ask the LLM to answer using actual conversation data.
-        answer = respond(
+        answer = generate_answer(thread_id, intent,
             (
                 "Answer the question using only the provided "
                 "conversation facts and history. "
@@ -463,7 +567,7 @@ def answer_agent(state: State) -> dict:
   
     elif intent == "general":
 
-        answer = respond(
+        answer = generate_answer(thread_id, intent,
             (
                 "You are a friendly e-commerce customer "
                 "support assistant. "
@@ -492,7 +596,7 @@ def answer_agent(state: State) -> dict:
             )
 
         else:
-            answer = respond(
+            answer = generate_answer(thread_id, intent,
                 (
                     "You are a company policy support agent. "
                     "Answer ONLY using the provided policy "
@@ -591,8 +695,10 @@ def answer_agent(state: State) -> dict:
         {
             "intent": intent,
             "answer_preview": answer[:200],
+            "status": "completed",
         },
     )
+    record_node(thread_id, "answer_agent", "completed", intent=intent)
 
     return {
         "answer": answer,
