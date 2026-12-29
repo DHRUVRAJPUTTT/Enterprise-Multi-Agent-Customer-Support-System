@@ -3,79 +3,525 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Enterprise Multi-Agent AI customer support operations dashboard">
-  <title>Enterprise Multi-Agent AI</title>
+  <meta name="description" content="Enterprise Multi-Agent AI Customer Support Operations Platform">
+  <title>Aegis AI — Enterprise Multi-Agent Support Operations</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
-  <div class="app-shell">
-    <aside class="sidebar" id="sidebar">
-      <div class="brand"><div class="brand-mark" aria-hidden="true">AI</div><div><strong>Enterprise</strong><span>Multi-Agent AI</span></div></div>
+  <div class="sidebar-backdrop" id="sidebar-backdrop" hidden></div>
+
+  <div class="app-shell" id="app-shell">
+    <aside class="sidebar" id="sidebar" aria-label="Sidebar">
+      <div class="sidebar-header">
+        <a class="brand" href="#overview" data-page-link="overview" aria-label="Enterprise Multi-Agent AI Home">
+          <div class="brand-mark" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+              <path d="M12 2.5L20 7V17L12 21.5L4 17V7L12 2.5Z" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"/>
+              <circle cx="12" cy="12" r="2.6" fill="currentColor"/>
+              <path d="M12 5.2V9.4M17.8 15.4L14.2 13.3M6.2 15.4L9.8 13.3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <div class="brand-text">
+            <strong>Enterprise AI</strong>
+            <span>Support Ops Platform</span>
+          </div>
+        </a>
+        <button class="collapse-btn" id="sidebar-collapse" type="button" aria-label="Collapse sidebar" title="Collapse sidebar">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M15 18l-6-6 6-6"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="nav-section-label">Operations</div>
       <nav class="nav-list" aria-label="Primary navigation">
-        <button class="nav-item active" data-page="overview"><span>◫</span>Overview</button>
-        <button class="nav-item" data-page="support"><span>✦</span>AI Customer Support</button>
-        <button class="nav-item" data-page="workflow"><span>⌁</span>Workflow Monitor</button>
-        <button class="nav-item" data-page="approvals"><span>✓</span>Human Approvals</button>
-        <button class="nav-item" data-page="history"><span>◷</span>Conversation History</button>
-        <button class="nav-item" data-page="knowledge"><span>▤</span>Knowledge Base</button>
-        <button class="nav-item" data-page="memory"><span>◇</span>Customer Memory</button>
-        <button class="nav-item" data-page="orders"><span>▦</span>Orders</button>
-        <button class="nav-item" data-page="health"><span>◎</span>System Health</button>
+        <button class="nav-item active" data-page="overview" data-tooltip="Overview" type="button">
+          <span class="nav-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+          </span>
+          <span class="nav-label">Overview</span>
+        </button>
+
+        <button class="nav-item" data-page="support" data-tooltip="AI Customer Support" type="button">
+          <span class="nav-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8.5 8.5 0 0 1-8.5 8.5c-1.5 0-2.9-.4-4.2-1L3 21l1.5-5.3A8.5 8.5 0 1 1 21 12Z"/><path d="M9.5 11.5h5M9.5 14.5h3"/></svg>
+          </span>
+          <span class="nav-label">AI Customer Support</span>
+        </button>
+
+        <button class="nav-item" data-page="workflow" data-tooltip="Workflow Monitor" type="button">
+          <span class="nav-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="2.5"/><circle cx="19" cy="6" r="2.5"/><circle cx="19" cy="18" r="2.5"/><path d="M7.5 12h4l5-5M11.5 12l5 5"/></svg>
+          </span>
+          <span class="nav-label">Workflow Monitor</span>
+        </button>
+
+        <button class="nav-item" data-page="approvals" data-tooltip="Human Approvals" type="button">
+          <span class="nav-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/></svg>
+          </span>
+          <span class="nav-label">Human Approvals</span>
+          <span class="nav-badge" id="nav-approvals-badge" hidden>0</span>
+        </button>
+
+        <button class="nav-item" data-page="history" data-tooltip="Conversation History" type="button">
+          <span class="nav-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg>
+          </span>
+          <span class="nav-label">Conversation History</span>
+        </button>
+
+        <button class="nav-item" data-page="knowledge" data-tooltip="Knowledge Base" type="button">
+          <span class="nav-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
+          </span>
+          <span class="nav-label">Knowledge Base</span>
+        </button>
+
+        <button class="nav-item" data-page="memory" data-tooltip="Customer Memory" type="button">
+          <span class="nav-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a7 7 0 0 0-7 7c0 2.4 1.2 4.5 3 5.7V17a2 2 0 0 0 2 2h4a2 2 0 0 0 2-2v-2.3c1.8-1.2 3-3.3 3-5.7a7 7 0 0 0-7-7Z"/><path d="M9 22h6"/></svg>
+          </span>
+          <span class="nav-label">Customer Memory</span>
+        </button>
+
+        <button class="nav-item" data-page="orders" data-tooltip="Orders" type="button">
+          <span class="nav-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16.5 9.4 7.5 4.21"/><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><path d="M3.27 6.96 12 12.01l8.73-5.05M12 22.08V12"/></svg>
+          </span>
+          <span class="nav-label">Orders</span>
+        </button>
+
+        <button class="nav-item" data-page="health" data-tooltip="System Health" type="button">
+          <span class="nav-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+          </span>
+          <span class="nav-label">System Health</span>
+        </button>
       </nav>
-      <div class="connection-card"><span class="status-dot" id="sidebar-status-dot"></span><div><small>Backend</small><strong id="sidebar-status">Checking...</strong></div></div>
+
+      <div class="sidebar-footer">
+        <div class="connection-card" id="connection-card" data-tooltip="Backend connection status" title="Live FastAPI and PostgreSQL status">
+          <span class="status-dot" id="sidebar-status-dot"></span>
+          <div class="connection-meta">
+            <small>Backend Gateway</small>
+            <strong id="sidebar-status">Checking...</strong>
+          </div>
+          <span class="connection-tag" id="sidebar-env-tag">API</span>
+        </div>
+      </div>
     </aside>
+
     <div class="workspace">
       <header class="topbar">
-        <button class="icon-button menu-button" id="menu-button" aria-label="Toggle navigation">☰</button>
-        <div class="page-heading"><span id="breadcrumb">Operations / Overview</span><h1 id="page-title">Overview</h1></div>
+        <button class="icon-button menu-button" id="menu-button" type="button" aria-label="Open navigation">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+        </button>
+
+        <div class="page-heading">
+          <div class="breadcrumb-row">
+            <span class="breadcrumb-root">Operations</span>
+            <span class="breadcrumb-sep" aria-hidden="true">/</span>
+            <span class="breadcrumb-current" id="breadcrumb">Overview</span>
+          </div>
+          <div class="title-row">
+            <h1 id="page-title">Overview</h1>
+            <p class="page-subtitle" id="page-subtitle">Real-time visibility into multi-agent execution, security guardrails, and operations.</p>
+          </div>
+        </div>
+
         <div class="topbar-meta">
-          <div class="topbar-chip"><span class="status-dot" id="top-status-dot"></span><span id="top-status">Checking</span></div>
-          <div class="topbar-chip model-chip" id="model-chip">Model unavailable</div>
-          <div class="topbar-chip thread-chip" title="Current conversation"><span id="thread-label">No conversation</span></div>
-          <button class="button primary" id="new-conversation">+ New conversation</button>
+          <div class="topbar-pill status-pill" id="top-status-pill" title="Live backend gateway and database availability">
+            <span class="status-dot" id="top-status-dot"></span>
+            <span id="top-status">Checking</span>
+          </div>
+
+          <div class="topbar-pill model-pill" id="model-chip" title="Active foundation model reported by backend">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 2L2 7l10 5 10-5-10-5ZM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+            <span id="model-label">Model unavailable</span>
+          </div>
+
+          <button class="topbar-pill thread-pill" id="thread-chip" type="button" title="Click to copy active conversation ID">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            <span id="thread-label">No conversation</span>
+          </button>
+
+          <button class="button primary new-conv-btn" id="new-conversation" type="button">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+            <span>New conversation</span>
+          </button>
         </div>
       </header>
+
       <main>
+        <!-- PAGE 1: OVERVIEW -->
         <section class="page active" id="page-overview">
-          <div class="hero-panel"><div><span class="eyebrow">AI OPERATIONS CENTER</span><h2>Customer support intelligence,<br>visible in real time.</h2><p>Monitor live agent execution, guardrails, approvals, and customer operations from one secure workspace.</p></div><div class="hero-orb" aria-hidden="true"><span></span></div></div>
-          <div class="metric-grid" id="overview-metrics"></div>
+          <div class="hero-panel" id="hero-panel">
+            <div class="hero-copy">
+              <div class="hero-badge-row">
+                <span class="eyebrow">AI OPERATIONS CENTER</span>
+                <span class="live-state-pill" id="hero-live-pill">
+                  <span class="status-dot" id="hero-live-dot"></span>
+                  <span id="hero-live-text">Checking system state</span>
+                </span>
+              </div>
+              <h2>Customer support intelligence, orchestrated in real time.</h2>
+              <p>Observe multi-agent routing, security guardrails, human-in-the-loop refund gates, and service diagnostics from one unified console.</p>
+              <div class="hero-actions">
+                <button class="button primary" id="hero-open-support" type="button">Launch Support Console</button>
+                <button class="button ghost" id="hero-open-workflow" type="button">Inspect Live Graph</button>
+              </div>
+            </div>
+
+            <div class="hero-telemetry" id="hero-telemetry" aria-label="Live AI activity visualization">
+              <div class="telemetry-header">
+                <span class="telemetry-title">Orchestration Mesh</span>
+                <span class="telemetry-mode" id="telemetry-mode">Idle</span>
+              </div>
+              <svg class="telemetry-svg" viewBox="0 0 320 148" fill="none" aria-hidden="true">
+                <defs>
+                  <linearGradient id="meshLineGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" stop-color="rgba(47,97,255,0.15)"/>
+                    <stop offset="50%" stop-color="rgba(47,97,255,0.85)"/>
+                    <stop offset="100%" stop-color="rgba(47,97,255,0.15)"/>
+                  </linearGradient>
+                </defs>
+                <!-- Mesh connections -->
+                <path class="mesh-edge" d="M36 74 H98 L152 36 H214 L276 74" stroke="rgba(255,255,255,0.09)" stroke-width="1.5"/>
+                <path class="mesh-edge" d="M98 74 H214" stroke="rgba(255,255,255,0.09)" stroke-width="1.5"/>
+                <path class="mesh-edge" d="M98 74 L152 112 H214 L276 74" stroke="rgba(255,255,255,0.09)" stroke-width="1.5"/>
+                <path class="mesh-pulse-path" d="M36 74 H98 L152 36 H214 L276 74" stroke="url(#meshLineGrad)" stroke-width="2" stroke-linecap="round"/>
+                <!-- Nodes -->
+                <g class="mesh-node" data-node="input">
+                  <circle cx="36" cy="74" r="14" fill="#0D111B" stroke="rgba(255,255,255,0.16)" stroke-width="1.5"/>
+                  <circle cx="36" cy="74" r="4" fill="#7293FF"/>
+                  <text x="36" y="102" text-anchor="middle" fill="#9299A8" font-size="9">Input</text>
+                </g>
+                <g class="mesh-node" data-node="supervisor">
+                  <circle cx="98" cy="74" r="16" fill="#0D111B" stroke="rgba(47,97,255,0.45)" stroke-width="1.5"/>
+                  <circle cx="98" cy="74" r="5" fill="#2F61FF"/>
+                  <text x="98" y="104" text-anchor="middle" fill="#F5F7FA" font-size="9">Supervisor</text>
+                </g>
+                <g class="mesh-node" data-node="order">
+                  <circle cx="152" cy="36" r="12" fill="#0D111B" stroke="rgba(255,255,255,0.16)" stroke-width="1.5"/>
+                  <circle cx="152" cy="36" r="3.5" fill="#9299A8"/>
+                  <text x="152" y="16" text-anchor="middle" fill="#9299A8" font-size="9">Orders</text>
+                </g>
+                <g class="mesh-node" data-node="policy">
+                  <circle cx="152" cy="112" r="12" fill="#0D111B" stroke="rgba(255,255,255,0.16)" stroke-width="1.5"/>
+                  <circle cx="152" cy="112" r="3.5" fill="#9299A8"/>
+                  <text x="152" y="138" text-anchor="middle" fill="#9299A8" font-size="9">Policy</text>
+                </g>
+                <g class="mesh-node" data-node="approval">
+                  <circle cx="214" cy="74" r="13" fill="#0D111B" stroke="rgba(255,255,255,0.16)" stroke-width="1.5"/>
+                  <circle cx="214" cy="74" r="4" fill="#9299A8"/>
+                  <text x="214" y="102" text-anchor="middle" fill="#9299A8" font-size="9">Gate</text>
+                </g>
+                <g class="mesh-node" data-node="answer">
+                  <circle cx="276" cy="74" r="15" fill="#0D111B" stroke="rgba(34,197,94,0.35)" stroke-width="1.5"/>
+                  <circle cx="276" cy="74" r="4.5" fill="#22C55E"/>
+                  <text x="276" y="103" text-anchor="middle" fill="#F5F7FA" font-size="9">Answer</text>
+                </g>
+              </svg>
+              <div class="telemetry-footer" id="telemetry-footer">
+                <span>Awaiting active execution</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="metric-grid" id="overview-metrics" aria-label="Key performance metrics"></div>
+
+          <!-- AGENT ACTIVITY SECTION -->
+          <section class="panel agent-activity-panel" aria-label="Multi-agent activity">
+            <div class="panel-heading">
+              <div>
+                <span class="eyebrow">MULTI-AGENT ORCHESTRATION</span>
+                <h3>Agent execution architecture</h3>
+                <p class="panel-desc" id="agent-flow-summary">Inspecting live execution route across specialized LangGraph agents.</p>
+              </div>
+              <div class="agent-legend">
+                <span class="legend-item"><i class="dot blue"></i>Running</span>
+                <span class="legend-item"><i class="dot green"></i>Completed</span>
+                <span class="legend-item"><i class="dot amber"></i>Approval</span>
+                <span class="legend-item"><i class="dot red"></i>Failed</span>
+                <span class="legend-item"><i class="dot gray"></i>Inactive</span>
+              </div>
+            </div>
+            <div id="agent-flow-grid" class="agent-flow-grid"></div>
+          </section>
+
           <div class="overview-grid">
-            <article class="panel"><div class="panel-heading"><div><span class="eyebrow">ACTIVITY</span><h3>Recent workflow activity</h3></div></div><div id="recent-activity" class="activity-list"></div></article>
-            <article class="panel"><div class="panel-heading"><div><span class="eyebrow">SYSTEM</span><h3>Component status</h3></div></div><div id="component-status" class="component-list"></div></article>
+            <article class="panel">
+              <div class="panel-heading">
+                <div>
+                  <span class="eyebrow">EVENT STREAM</span>
+                  <h3>Recent workflow activity</h3>
+                </div>
+                <button class="button ghost compact-btn" id="overview-view-workflow" type="button">Open Monitor</button>
+              </div>
+              <div id="recent-activity" class="activity-list"></div>
+            </article>
+
+            <article class="panel">
+              <div class="panel-heading">
+                <div>
+                  <span class="eyebrow">INFRASTRUCTURE</span>
+                  <h3>Component status</h3>
+                </div>
+                <button class="button ghost compact-btn" id="overview-view-health" type="button">Diagnostics</button>
+              </div>
+              <div id="component-status" class="component-list"></div>
+            </article>
           </div>
         </section>
+
+        <!-- PAGE 2: AI CUSTOMER SUPPORT -->
         <section class="page" id="page-support">
           <div class="support-layout">
             <div class="chat-panel panel">
-              <div class="chat-header"><div><span class="eyebrow">LIVE CONVERSATION</span><h3>AI Customer Support</h3></div><button class="button ghost" id="clear-chat">Clear view</button></div>
-              <div class="messages" id="messages" aria-live="polite"><div class="empty-state"><div class="empty-icon">✦</div><h3>Start a customer conversation</h3><p>Ask a general question, check an order, or request support.</p></div></div>
-              <form class="composer" id="chat-form"><textarea id="chat-input" rows="1" maxlength="2000" placeholder="Ask about an order, policy, or account..." aria-label="Customer message"></textarea><button class="send-button" type="submit" aria-label="Send message">➤</button></form>
-              <div class="composer-hint">Enter to send · Shift + Enter for a new line</div>
+              <div class="chat-header">
+                <div class="chat-header-info">
+                  <span class="eyebrow">LIVE CONVERSATION</span>
+                  <div class="chat-title-row">
+                    <h3>AI Customer Support</h3>
+                    <span class="thread-mini-badge" id="chat-thread-badge">New thread</span>
+                  </div>
+                </div>
+                <div class="chat-header-actions">
+                  <button class="button ghost compact-btn" id="clear-chat" type="button">Clear view</button>
+                </div>
+              </div>
+
+              <div class="messages" id="messages" aria-live="polite"></div>
+
+              <div class="composer-wrap">
+                <form class="composer" id="chat-form">
+                  <textarea id="chat-input" rows="1" maxlength="2000" placeholder="Ask about an order (e.g. ORD-1003), return policy, or request a refund..." aria-label="Customer message"></textarea>
+                  <button class="send-button" id="send-button" type="submit" aria-label="Send message">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/></svg>
+                  </button>
+                </form>
+                <div class="composer-hint">
+                  <span>Enter to send · Shift + Enter for new line</span>
+                  <span id="char-counter">0 / 2000</span>
+                </div>
+              </div>
             </div>
+
             <aside class="support-side">
-              <article class="panel compact-panel"><div class="panel-heading"><div><span class="eyebrow">SECURITY</span><h3>Guardrail stages</h3></div></div><div id="guardrail-stages" class="stage-list"></div></article>
-              <article class="panel compact-panel"><div class="panel-heading"><div><span class="eyebrow">EXECUTION</span><h3>Latest LLM invocation</h3></div></div><div id="llm-details" class="detail-empty">No invocation details available.</div></article>
+              <article class="panel compact-panel">
+                <div class="panel-heading">
+                  <div>
+                    <span class="eyebrow">SECURITY PIPELINE</span>
+                    <h3>Guardrail stages</h3>
+                  </div>
+                </div>
+                <div id="guardrail-stages" class="stage-list"></div>
+              </article>
+
+              <article class="panel compact-panel">
+                <div class="panel-heading">
+                  <div>
+                    <span class="eyebrow">EXECUTION TELEMETRY</span>
+                    <h3>Latest LLM invocation</h3>
+                  </div>
+                </div>
+                <div id="llm-details" class="detail-empty">No invocation details available.</div>
+              </article>
             </aside>
           </div>
         </section>
+
+        <!-- PAGE 3: WORKFLOW MONITOR -->
         <section class="page" id="page-workflow">
-          <div class="workflow-toolbar panel"><div><span class="eyebrow">LANGGRAPH EXECUTION</span><h3>Live workflow monitor</h3><p id="workflow-context">Send a message to inspect the actual execution path.</p></div><button class="button ghost" id="refresh-workflow">Refresh events</button></div>
-          <div class="workflow-layout"><article class="panel"><div class="panel-heading"><div><span class="eyebrow">EXECUTION GRAPH</span><h3>Agent route</h3></div></div><div id="workflow-nodes" class="workflow-nodes"></div></article><article class="panel"><div class="panel-heading"><div><span class="eyebrow">TIMELINE</span><h3>Structured events</h3></div></div><div id="event-timeline" class="timeline"></div></article></div>
+          <div class="workflow-toolbar panel">
+            <div>
+              <span class="eyebrow">LANGGRAPH EXECUTION</span>
+              <h3>Interactive workflow monitor</h3>
+              <p id="workflow-context">Send a message or select a conversation to inspect the actual execution path.</p>
+            </div>
+            <div class="toolbar-actions">
+              <select class="select-control" id="workflow-thread-select" aria-label="Select conversation thread">
+                <option value="">Active conversation</option>
+              </select>
+              <button class="button ghost" id="refresh-workflow" type="button">Refresh events</button>
+            </div>
+          </div>
+
+          <div class="workflow-layout">
+            <article class="panel workflow-graph-panel">
+              <div class="panel-heading">
+                <div>
+                  <span class="eyebrow">CONDITIONAL STATE GRAPH</span>
+                  <h3>Execution topology</h3>
+                </div>
+                <span class="status-pill-inline" id="workflow-overall-badge">Idle</span>
+              </div>
+              <div id="workflow-graph-canvas" class="workflow-graph-canvas"></div>
+              <div id="workflow-node-inspector" class="node-inspector" hidden></div>
+            </article>
+
+            <article class="panel">
+              <div class="panel-heading">
+                <div>
+                  <span class="eyebrow">LIVE EVENT LOG</span>
+                  <h3>Execution timeline</h3>
+                </div>
+              </div>
+              <div id="event-timeline" class="timeline"></div>
+            </article>
+          </div>
         </section>
-        <section class="page" id="page-approvals"><div class="panel approvals-panel"><div class="panel-heading"><div><span class="eyebrow">HUMAN-IN-THE-LOOP</span><h3>Refund approvals</h3></div></div><div id="approval-content"></div></div></section>
-        <section class="page" id="page-history"><article class="panel"><div class="panel-heading"><div><span class="eyebrow">PERSISTED DATA</span><h3>Conversation history</h3></div><button class="button ghost" id="load-history">Load selected conversation</button></div><div id="history-content" class="data-list"></div></article></section>
-        <section class="page" id="page-knowledge"><article class="panel"><div class="panel-heading"><div><span class="eyebrow">POLICY STORE</span><h3>Knowledge base</h3></div></div><div id="knowledge-content" class="card-grid"></div></article></section>
-        <section class="page" id="page-memory"><div class="memory-layout"><article class="panel"><div class="panel-heading"><div><span class="eyebrow">POSTGRESQL</span><h3>Structured facts</h3></div></div><div id="structured-memory"></div></article><article class="panel"><div class="panel-heading"><div><span class="eyebrow">PINECONE</span><h3>Semantic memories</h3></div></div><div id="semantic-memory"></div></article></div></section>
-        <section class="page" id="page-orders"><article class="panel"><div class="panel-heading"><div><span class="eyebrow">TRANSACTIONAL DATA</span><h3>Orders</h3></div></div><div class="table-wrap"><table><thead><tr><th>Order</th><th>Status</th><th>Amount</th><th>Refund</th></tr></thead><tbody id="orders-content"></tbody></table></div></article></section>
-        <section class="page" id="page-health"><article class="panel"><div class="panel-heading"><div><span class="eyebrow">DIAGNOSTICS</span><h3>System health</h3></div></div><div id="health-content" class="health-grid"></div></article></section>
+
+        <!-- PAGE 4: HUMAN APPROVALS -->
+        <section class="page" id="page-approvals">
+          <div class="panel approvals-panel">
+            <div class="panel-heading">
+              <div>
+                <span class="eyebrow">HUMAN-IN-THE-LOOP</span>
+                <h3>Refund approval queue</h3>
+                <p class="panel-desc">Review LangGraph interrupt requests. Decisions resume the paused workflow safely via PostgreSQL checkpoints.</p>
+              </div>
+              <button class="button ghost" id="refresh-approvals" type="button">Refresh queue</button>
+            </div>
+            <div id="approval-content"></div>
+          </div>
+        </section>
+
+        <!-- PAGE 5: CONVERSATION HISTORY -->
+        <section class="page" id="page-history">
+          <div class="history-layout">
+            <article class="panel history-threads-panel">
+              <div class="panel-heading">
+                <div>
+                  <span class="eyebrow">THREADS</span>
+                  <h3>Persisted conversations</h3>
+                </div>
+              </div>
+              <div id="history-threads" class="thread-list"></div>
+            </article>
+
+            <article class="panel">
+              <div class="panel-heading">
+                <div>
+                  <span class="eyebrow">TRANSCRIPT</span>
+                  <h3 id="history-thread-title">Conversation transcript</h3>
+                </div>
+                <div class="toolbar-actions">
+                  <button class="button ghost compact-btn" id="open-in-support" type="button" hidden>Open in Support</button>
+                  <button class="button ghost compact-btn" id="load-history" type="button">Reload</button>
+                </div>
+              </div>
+              <div id="history-content" class="data-list"></div>
+            </article>
+          </div>
+        </section>
+
+        <!-- PAGE 6: KNOWLEDGE BASE -->
+        <section class="page" id="page-knowledge">
+          <article class="panel">
+            <div class="panel-heading">
+              <div>
+                <span class="eyebrow">GROUNDED POLICY STORE</span>
+                <h3>Knowledge base</h3>
+                <p class="panel-desc">Company policies stored in PostgreSQL and indexed into Pinecone for retrieval-augmented grounding.</p>
+              </div>
+              <span class="source-pill" id="knowledge-source">Pinecone + PostgreSQL</span>
+            </div>
+            <div id="knowledge-content" class="card-grid"></div>
+          </article>
+        </section>
+
+        <!-- PAGE 7: CUSTOMER MEMORY -->
+        <section class="page" id="page-memory">
+          <div class="memory-layout">
+            <article class="panel">
+              <div class="panel-heading">
+                <div>
+                  <span class="eyebrow">POSTGRESQL</span>
+                  <h3>Structured customer facts</h3>
+                </div>
+              </div>
+              <div id="structured-memory"></div>
+            </article>
+
+            <article class="panel">
+              <div class="panel-heading">
+                <div>
+                  <span class="eyebrow">PINECONE</span>
+                  <h3>Semantic memories</h3>
+                </div>
+              </div>
+              <div id="semantic-memory"></div>
+            </article>
+          </div>
+        </section>
+
+        <!-- PAGE 8: ORDERS -->
+        <section class="page" id="page-orders">
+          <article class="panel">
+            <div class="panel-heading">
+              <div>
+                <span class="eyebrow">TRANSACTIONAL DATA</span>
+                <h3>Customer orders</h3>
+                <p class="panel-desc">Live transactional order ledger queried by the Order Agent and Human Approval gate.</p>
+              </div>
+              <input class="search-input" id="orders-search" type="search" placeholder="Filter by order ID or status..." aria-label="Filter orders">
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Order ID</th>
+                    <th>Customer</th>
+                    <th>Status</th>
+                    <th>Amount</th>
+                    <th>Delivered</th>
+                    <th>Refund Status</th>
+                  </tr>
+                </thead>
+                <tbody id="orders-content"></tbody>
+              </table>
+            </div>
+          </article>
+        </section>
+
+        <!-- PAGE 9: SYSTEM HEALTH -->
+        <section class="page" id="page-health">
+          <article class="panel">
+            <div class="panel-heading">
+              <div>
+                <span class="eyebrow">SERVICE DIAGNOSTICS</span>
+                <h3>System health & dependencies</h3>
+                <p class="panel-desc" id="health-checked-at">Verifying infrastructure readiness and external integrations.</p>
+              </div>
+              <button class="button ghost" id="refresh-health" type="button">Run live check</button>
+            </div>
+            <div id="health-content" class="health-grid"></div>
+          </article>
+        </section>
       </main>
     </div>
   </div>
+
   <div class="toast-container" id="toast-container" aria-live="polite"></div>
-  <div class="modal-backdrop" id="approval-modal" hidden><div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title"><span class="eyebrow">CONFIRM DECISION</span><h3 id="modal-title">Approve refund?</h3><p id="modal-copy"></p><div class="modal-actions"><button class="button ghost" id="modal-cancel">Cancel</button><button class="button primary" id="modal-confirm">Confirm</button></div></div></div>
+
+  <div class="modal-backdrop" id="approval-modal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <span class="eyebrow">CONFIRM HUMAN DECISION</span>
+      <h3 id="modal-title">Approve refund?</h3>
+      <p id="modal-copy"></p>
+      <div class="modal-detail" id="modal-detail"></div>
+      <div class="modal-actions">
+        <button class="button ghost" id="modal-cancel" type="button">Cancel</button>
+        <button class="button primary" id="modal-confirm" type="button">Confirm</button>
+      </div>
+    </div>
+  </div>
+
   <script src="/static/app.js" defer></script>
 </body>
 </html>

@@ -216,16 +216,28 @@ def validate(text: str, thread_id: str | None = None) -> str:
 
     # Ensure the input is a string.
     if not isinstance(text, str):
+        record("guardrail_input", {"stage": "input_received", "status": "blocked"})
+        record("guardrail_decision", {
+            "stage": "final_decision",
+            "status": "blocked",
+            "reason": "Invalid input: message must be a string.",
+        })
         raise ValueError("Invalid input: message must be a string.")
 
     # Layer 1: Message-length validation.
     try:
         validate_message_length(text)
     except ValueError as exc:
+        record("guardrail_input", {"stage": "input_received", "status": "passed"})
         record("guardrail_deterministic", {
             "stage": "deterministic", "status": "blocked", "reason": str(exc)
         })
+        record("guardrail_decision", {
+            "stage": "final_decision", "status": "blocked", "reason": str(exc)
+        })
         raise
+
+    record("guardrail_input", {"stage": "input_received", "status": "passed"})
 
     # Layer 2: Fast, deterministic security checks.
     record("guardrail_deterministic", {"stage": "deterministic", "status": "running"})
@@ -234,6 +246,9 @@ def validate(text: str, thread_id: str | None = None) -> str:
     except ValueError as exc:
         record("guardrail_deterministic", {
             "stage": "deterministic", "status": "blocked", "reason": str(exc)
+        })
+        record("guardrail_decision", {
+            "stage": "final_decision", "status": "blocked", "reason": str(exc)
         })
         raise
     record("guardrail_deterministic", {"stage": "deterministic", "status": "passed"})
@@ -246,6 +261,9 @@ def validate(text: str, thread_id: str | None = None) -> str:
         except ValueError as exc:
             record("guardrail_nemo", {
                 "stage": "nemo", "status": "blocked", "reason": str(exc)
+            })
+            record("guardrail_decision", {
+                "stage": "final_decision", "status": "blocked", "reason": str(exc)
             })
             raise
         except Exception as exc:
