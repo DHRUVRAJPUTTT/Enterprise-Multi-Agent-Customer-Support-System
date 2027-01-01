@@ -48,7 +48,7 @@ const PAGE_META = {
   },
   health: {
     title: "System Health",
-    subtitle: "Live infrastructure diagnostics across FastAPI, PostgreSQL, Bedrock, Pinecone, NeMo, and Rius.",
+    subtitle: "Live infrastructure diagnostics across FastAPI, PostgreSQL, Gemini, Pinecone, NeMo, and Rius.",
   },
 };
 
@@ -301,10 +301,10 @@ function describeEvent(evt) {
     },
     llm_invocation: {
       title: status === "completed"
-        ? "LLM response generated via Amazon Bedrock"
+        ? "LLM response generated via Google Gemini"
         : status === "failed"
-          ? "Amazon Bedrock invocation failed"
-          : "Invoking Amazon Bedrock language model",
+          ? "Google Gemini invocation failed"
+          : "Invoking Google Gemini language model",
       tone: status === "completed" ? "success" : status === "failed" ? "error" : "info",
       badge: status || "Running",
       category: "llm",
@@ -974,7 +974,7 @@ const WORKFLOW_TIERS = [
   ],
   [
     { id: "answer_agent", step: "09", name: "Answer Agent", desc: "Response orchestration" },
-    { id: "llm_invocation", step: "10", name: "LLM Response", desc: "Amazon Bedrock synthesis" },
+    { id: "llm_invocation", step: "10", name: "LLM Response", desc: "Google Gemini synthesis" },
     { id: "workflow_completed", step: "11", name: "Final Output", desc: "Delivered workflow result" },
   ],
 ];

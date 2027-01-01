@@ -15,7 +15,7 @@ Frontend -> FastAPI -> Guardrails -> LangGraph
                               |
                 +-------------+-------------+
                 |             |             |
-             PostgreSQL    Pinecone     AWS Bedrock
+             PostgreSQL    Pinecone     Google Gemini
                 |
           LangGraph Checkpointer
 """
@@ -444,7 +444,7 @@ def chat(req: ChatRequest):
             "thread_id": thread,
             "status": "completed",
             "answer": "I cannot help with that request.",
-            "model": settings.bedrock_chat_model,
+            "model": settings.gemini_chat_model,
             "duration_ms": round((time.perf_counter() - started) * 1000, 2),
         }
 
@@ -525,7 +525,7 @@ def chat(req: ChatRequest):
                 result["answer"],
             )
 
-        result["model"] = settings.bedrock_chat_model
+        result["model"] = settings.gemini_chat_model
         result["duration_ms"] = round((time.perf_counter() - started) * 1000, 2)
         return result
 
@@ -823,52 +823,34 @@ def _probe_components() -> dict:
         "description": "Stateful multi-agent orchestrator managing conditional routing, agent handoffs, and human-in-the-loop interrupts.",
     })
 
-    # 4. Amazon Bedrock
-    bedrock_status = "unknown"
-    bedrock_summary = "Configured; awaiting first runtime verification"
-    bedrock_error = None
-    try:
-        import boto3
-        session = boto3.Session(region_name=settings.aws_region)
-        creds = session.get_credentials()
-        if not creds or not settings.bedrock_chat_model:
-            bedrock_status = "not_configured"
-            bedrock_summary = "AWS credentials or Bedrock model ID not configured"
-        else:
-            if latest_llm:
-                llm_detail = latest_llm["detail"] or {}
-                llm_state = llm_detail.get("status")
-                if llm_state == "completed":
-                    bedrock_status = "operational"
-                    bedrock_summary = f"Verified via {settings.bedrock_chat_model} ({settings.aws_region})"
-                elif llm_state == "failed":
-                    bedrock_status = "degraded"
-                    bedrock_summary = "Recent model invocation failed"
-                    bedrock_error = llm_detail.get("error_type") or "Model invocation error"
-                else:
-                    bedrock_status = "unknown"
-                    bedrock_summary = f"Model {settings.bedrock_chat_model} configured; last state {llm_state or 'pending'}"
-            elif latest_seed:
-                if latest_seed["kind"] == "knowledge_seeded":
-                    bedrock_status = "operational"
-                    bedrock_summary = f"Embeddings verified; chat model {settings.bedrock_chat_model}"
-                else:
-                    bedrock_status = "degraded"
-                    bedrock_summary = "Startup embedding check failed"
-                    bedrock_error = (latest_seed["detail"] or {}).get("error_type")
-    except Exception as exc:
-        bedrock_status = "unavailable"
-        bedrock_summary = "Bedrock client initialization failed"
-        bedrock_error = _safe_error_summary(exc)
+    # 4. Google Gemini
+    gemini_status = "not_configured"
+    gemini_summary = "GEMINI_API_KEY is not configured"
+    gemini_error = None
+    if settings.gemini_api_key:
+        gemini_status = "unknown"
+        gemini_summary = f"Configured model {settings.gemini_chat_model}; awaiting runtime verification"
+        if latest_llm:
+            llm_detail = latest_llm["detail"] or {}
+            llm_state = llm_detail.get("status")
+            if llm_state == "completed":
+                gemini_status = "operational"
+                gemini_summary = f"Verified via {settings.gemini_chat_model}"
+            elif llm_state == "failed":
+                gemini_status = "degraded"
+                gemini_summary = "Recent model invocation failed"
+                gemini_error = llm_detail.get("error_type") or "Model invocation error"
+            else:
+                gemini_summary = f"Model {settings.gemini_chat_model} configured; last state {llm_state or 'pending'}"
 
     components.append({
-        "id": "amazon_bedrock",
-        "name": "Amazon Bedrock",
-        "status": bedrock_status,
+        "id": "google_gemini",
+        "name": "Google Gemini",
+        "status": gemini_status,
         "last_checked": now_iso,
-        "summary": bedrock_summary,
-        "error": bedrock_error,
-        "description": "Foundation model runtime powering customer support synthesis, security classification, and vector embeddings.",
+        "summary": gemini_summary,
+        "error": gemini_error,
+        "description": "Google Gemini foundation model runtime powering customer support synthesis and embeddings.",
     })
 
     # 5. Pinecone
@@ -930,10 +912,10 @@ def _probe_components() -> dict:
             else:
                 nemo_status = "unknown"
                 nemo_summary = "Configured; awaiting runtime verification"
-        elif bedrock_status in ("not_configured", "unavailable"):
+        elif gemini_status in ("not_configured", "unavailable"):
             nemo_status = "degraded"
-            nemo_summary = "Configured, but underlying Bedrock runtime is unavailable"
-            nemo_error = bedrock_error or bedrock_summary
+            nemo_summary = "Configured, but the underlying Gemini runtime is unavailable"
+            nemo_error = gemini_error or gemini_summary
         else:
             nemo_status = "unknown"
             nemo_summary = "Configured with rails/config.yml; awaiting first check"
@@ -970,8 +952,8 @@ def _probe_components() -> dict:
         "ok": workflow is not None and pg_ok,
         "index": settings.pinecone_index,
         "semantic_memory_namespace": "customer-memory",
-        "provider": "amazon-bedrock",
-        "model": settings.bedrock_chat_model,
+        "provider": "google-gemini",
+        "model": settings.gemini_chat_model,
         "checked_at": now_iso,
         "components": components,
     }
@@ -982,7 +964,7 @@ def health(refresh: bool = False):
     """
     Application and component health endpoint.
 
-    Probes FastAPI, PostgreSQL, LangGraph, Amazon Bedrock,
+    Probes FastAPI, PostgreSQL, LangGraph, Google Gemini,
     Pinecone, NeMo Guardrails, and Rius Observability safely.
     """
 
@@ -1111,7 +1093,7 @@ def dashboard_summary():
         ("order_agent", "Order Agent", "Retrieves transactional order records from PostgreSQL"),
         ("policy_agent", "Policy Agent", "Searches grounded company policy documents"),
         ("approval_agent", "Human Approval", "Pauses refunds via LangGraph interrupt gate"),
-        ("answer_agent", "Answer Agent", "Synthesizes grounded customer response via Bedrock"),
+        ("answer_agent", "Answer Agent", "Synthesizes grounded customer response via Gemini"),
     ]
 
     is_active_run = latest_workflow_status in ("running", "waiting")

@@ -38,6 +38,7 @@ from app.services.memory import (
 
 from app.services.facts import memory_question
 from app.services.llm import respond
+from app.config import settings
 
 
 def generate_answer(thread_id: str, intent: str, system: str, question: str) -> str:
@@ -45,8 +46,8 @@ def generate_answer(thread_id: str, intent: str, system: str, question: str) -> 
     event(thread_id, "llm_invocation", {
         "node": "answer_agent",
         "intent": intent,
-        "provider": "amazon-bedrock",
-        "model": __import__("app.config", fromlist=["settings"]).settings.bedrock_chat_model,
+        "provider": "google-gemini",
+        "model": settings.gemini_chat_model,
         "invoked": True,
         "status": "running",
     })
@@ -55,8 +56,8 @@ def generate_answer(thread_id: str, intent: str, system: str, question: str) -> 
         event(thread_id, "llm_invocation", {
             "node": "answer_agent",
             "intent": intent,
-            "provider": "amazon-bedrock",
-            "model": __import__("app.config", fromlist=["settings"]).settings.bedrock_chat_model,
+            "provider": "google-gemini",
+            "model": settings.gemini_chat_model,
             "invoked": True,
             "status": "completed",
             "duration_ms": round((time.perf_counter() - started) * 1000, 2),
@@ -67,8 +68,8 @@ def generate_answer(thread_id: str, intent: str, system: str, question: str) -> 
         event(thread_id, "llm_invocation", {
             "node": "answer_agent",
             "intent": intent,
-            "provider": "amazon-bedrock",
-            "model": __import__("app.config", fromlist=["settings"]).settings.bedrock_chat_model,
+            "provider": "google-gemini",
+            "model": settings.gemini_chat_model,
             "invoked": True,
             "status": "failed",
             "duration_ms": round((time.perf_counter() - started) * 1000, 2),
