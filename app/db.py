@@ -42,7 +42,10 @@ def history(thread,limit=12):
 
 
 def policies():
-    with connect() as c:return c.execute('SELECT id,title,body FROM knowledge_documents ORDER BY id').fetchall()
+    with connect() as c:
+        return c.execute(
+            'SELECT id,title,body AS text FROM knowledge_documents ORDER BY id'
+        ).fetchall()
 
 
 def get_order(order_id):
